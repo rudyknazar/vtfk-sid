@@ -1,0 +1,2 @@
+SID 2.14 boot ok
+perimeter: stable

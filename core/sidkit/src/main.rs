@@ -1,4 +1,5 @@
 pub mod guard;
+pub mod intel;
 pub mod logscan;
 
 use sha2::{Digest, Sha256};
@@ -71,10 +72,29 @@ fn show_guard() {
     println!("{} {}", guard::describe(&node), guard::sensor_summary(&node));
 }
 
+/// Демонстрація стійкого читання: `cargo run -- intel`.
+fn show_intel() {
+    let paths = [
+        "fixtures/missing_log.txt",
+        "fixtures/corrupted_log.bin",
+        "fixtures/variant1.bin",
+        "fixtures/clean_log.txt",
+    ];
+    for path in paths {
+        match intel::decode_log(path) {
+            Ok(lines) => println!("{path}: {}", lines.join(" | ")),
+            Err(e) => println!("{path}: {e}"),
+        }
+    }
+    let ok = intel::process_all(&paths, "incidents.log");
+    println!("Прочитано {ok} з {}, збої записано в incidents.log", paths.len());
+}
+
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("logs") => return show_logs(),
         Some("guard") => return show_guard(),
+        Some("intel") => return show_intel(),
         _ => {}
     }
 
