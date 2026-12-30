@@ -1,3 +1,5 @@
+pub mod logscan;
+
 use sha2::{Digest, Sha256};
 
 // Сід за варіантом (N % 4): 0 - alpha, 1 - beta, 2 - gamma, 3 - delta.
@@ -39,7 +41,22 @@ fn generate_key_from_source(source: &dyn DataSource) -> String {
     generate_key(seed)
 }
 
+/// Демонстрація читання логів: `cargo run -- logs`.
+fn show_logs() {
+    let fragments = ["sector-a2-fox", "sector-b7-level-minus3"].map(String::from);
+    for line in logscan::decode_all(&fragments) {
+        println!("{line}");
+    }
+    let longer = logscan::pick_longer_coordinate(&fragments[0], &fragments[1]);
+    println!("{}", logscan::decode_fragment(longer.to_string()));
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("logs") {
+        show_logs();
+        return;
+    }
+
     // SID_SEED_PATH - звідки читати сід; якщо не задано, беремо сід варіанта.
     let key = match std::env::var("SID_SEED_PATH") {
         Ok(path) => generate_key_from_source(&VolumeSource { path }),
