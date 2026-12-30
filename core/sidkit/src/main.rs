@@ -1,3 +1,4 @@
+pub mod guard;
 pub mod logscan;
 
 use sha2::{Digest, Sha256};
@@ -51,10 +52,30 @@ fn show_logs() {
     println!("{}", logscan::decode_fragment(longer.to_string()));
 }
 
+/// Демонстрація станів охоронного вузла: `cargo run -- guard`.
+fn show_guard() {
+    use guard::{Calibration, GuardNode, NodeState, SensorReading};
+
+    let mut node = GuardNode {
+        id: "PX-01".into(),
+        state: NodeState::Alert(25), // варіант 1
+        sensor: None,
+    };
+    println!("{} {}", guard::describe(&node), guard::sensor_summary(&node));
+    node.escalate();
+    println!("{}", guard::describe(&node));
+    node.lock("0xC1D".into());
+    node.escalate(); // заблокований вузол не змінюється
+    let calibration = Some(Calibration { offset: 0.5 });
+    node.sensor = Some(SensorReading { value: 95.0, ts: 1019, calibration });
+    println!("{} {}", guard::describe(&node), guard::sensor_summary(&node));
+}
+
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some("logs") {
-        show_logs();
-        return;
+    match std::env::args().nth(1).as_deref() {
+        Some("logs") => return show_logs(),
+        Some("guard") => return show_guard(),
+        _ => {}
     }
 
     // SID_SEED_PATH - звідки читати сід; якщо не задано, беремо сід варіанта.
